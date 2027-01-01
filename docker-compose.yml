@@ -1,0 +1,76 @@
+services:
+  db:
+    image: mysql:8
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+      INSERTER_DB_PASSWORD: ${INSERTER_DB_PASSWORD:?set INSERTER_DB_PASSWORD in .env}
+      NOTIFIER_DB_PASSWORD: ${NOTIFIER_DB_PASSWORD:?set NOTIFIER_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  inserter:
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    build: ./Inserter
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_PASSWORD: ${INSERTER_DB_PASSWORD:?set INSERTER_DB_PASSWORD in .env}
+      SECRET_TOKEN: ${SECRET_TOKEN:?set SECRET_TOKEN in .env}
+    ports:
+      - "5000:5000"
+
+  # Current notifier: LINE Messaging API
+  messaging_api_notifier:
+    depends_on:
+      - inserter
+    restart: unless-stopped
+    build: ./MessagingAPINotifier
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_PASSWORD: ${NOTIFIER_DB_PASSWORD:?set NOTIFIER_DB_PASSWORD in .env}
+      LINE_CHANNEL_ACCESS_TOKEN: ${LINE_CHANNEL_ACCESS_TOKEN:?set LINE_CHANNEL_ACCESS_TOKEN in .env}
+      LINE_GROUP_ID: ${LINE_GROUP_ID:?set LINE_GROUP_ID in .env}
+      OPEN_ALERT_HOURS: ${OPEN_ALERT_HOURS:-12}
+      CLOSE_ALERT_HOURS: ${CLOSE_ALERT_HOURS:-12}
+      CHECK_INTERVAL_SECONDS: ${CHECK_INTERVAL_SECONDS:-3600}
+
+  # Optional legacy notifier. Enable only one notifier at a time.
+  # notifier:
+  #   depends_on: [inserter]
+  #   restart: unless-stopped
+  #   build: ./Notifier
+  #   environment:
+  #     DB_HOST: db
+  #     DB_PORT: "3306"
+  #     DB_PASSWORD: ${NOTIFIER_DB_PASSWORD}
+  #     LINE_NOTIFY_TOKEN: ${LINE_NOTIFY_TOKEN}
+
+  # Optional Discord notifier. Enable only one notifier at a time.
+  # discord_notifier:
+  #   depends_on: [inserter]
+  #   restart: unless-stopped
+  #   build: ./DiscordNotifier
+  #   environment:
+  #     DB_HOST: db
+  #     DB_PORT: "3306"
+  #     DB_PASSWORD: ${NOTIFIER_DB_PASSWORD}
+  #     DISCORD_TOKEN: ${DISCORD_TOKEN}
+  #     DISCORD_CHANNEL_ID: ${DISCORD_CHANNEL_ID}
+  #     DISCORD_ROLE_ID: ${DISCORD_ROLE_ID}
+  #     DISCORD_GUILD_ID: ${DISCORD_GUILD_ID}
+
+volumes:
+  mysql_data:

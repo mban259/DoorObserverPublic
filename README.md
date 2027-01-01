@@ -35,7 +35,7 @@
 - MySQL 8（開閉ログの保存）
 - LINE Messaging API（通知。旧LINE Notify版とDiscord版も同梱）
 - Docker / Docker Compose（db・inserter・notifier の3コンテナ構成）
-- M5StickC（ドアセンサー側デバイス。本リポジトリには含みません）
+- M5StickC（ドアセンサー側デバイス。スケッチは `M5StickC/DoorSensor/`）
 
 ## 工夫点
 
@@ -71,6 +71,31 @@ SECRET_TOKEN=<.envに設定した値> ./Inserter/test.sh CLOSE
 通知の閾値を短くして試す場合は `.env` の `OPEN_ALERT_HOURS` /
 `CLOSE_ALERT_HOURS` / `CHECK_INTERVAL_SECONDS` を小さくしてください。
 
+## M5StickC側（ドアセンサー）
+
+`M5StickC/DoorSensor/DoorSensor.ino` がセンサー側のスケッチです。
+
+- 磁気式ドアセンサー（リードスイッチ）を M5StickC の GPIO26 と
+  GND の間に接続します。`INPUT_PULLUP` で読むため、ドアが閉じて
+  接点がつながると LOW（= CLOSE）、開くと HIGH（= OPEN）になります。
+- 状態が変化したときだけ、Inserter の `POST /insert` へ
+  `OPEN` / `CLOSE` を送信します。接点のチャタリング対策として
+  2回読んで一致した場合のみ確定し、Wi-Fi が切れていたら
+  再接続してから送信します。
+- 必要なライブラリ: M5StickC、ArduinoHttpClient（Arduino IDE の
+  ライブラリマネージャから導入）。
+
+設定はスケッチと同じフォルダの `config.h` に分離しています。
+
+```sh
+cd M5StickC/DoorSensor
+cp config.example.h config.h
+# config.h を編集し、Wi-FiのSSID・パスワード、Inserterの
+# アドレス、サーバー側 .env の SECRET_TOKEN と同じ値を設定する
+```
+
+`config.h` は `.gitignore` 済みです。実値をコミットしないでください。
+
 ## セキュリティ上の注意
 
 - Inserter の認証は共有シークレット1つの簡易的なものです。
@@ -90,5 +115,6 @@ SECRET_TOKEN=<.envに設定した値> ./Inserter/test.sh CLOSE
 ├── Inserter/               # Flask: センサーからの開閉イベント受信
 ├── MessagingAPINotifier/   # LINE Messaging API 通知（運用中）
 ├── Notifier/               # LINE Notify 通知（旧実装・参考）
-└── DiscordNotifier/        # Discord 通知（任意）
+├── DiscordNotifier/        # Discord 通知（任意）
+└── M5StickC/DoorSensor/    # ドアセンサー側スケッチ（config.h は要作成）
 ```

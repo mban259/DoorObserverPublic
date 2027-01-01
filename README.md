@@ -1,7 +1,10 @@
 # DoorObserver
 
-玄関ドアの開閉を記録し、「長時間開けっ放し」「長時間まったく開閉がない」
+冷蔵庫の扉の開閉を記録し、「長時間開けっ放し」「長時間まったく開閉がない」
 といった異常を家族へ通知する、見守りのための小さなシステムです。
+冷蔵庫は食事のたびに開けるため、その開閉は生活リズムの目安になります。
+長時間まったく開閉がなければ、食事を取れていない、あるいは体調を
+崩している可能性に、カメラなしで気づくことができます。
 離れて暮らす家族の見守りとして、実際に家庭で運用しています。
 
 > このリポジトリは公開用に作り直したもので、認証情報・通知先ID・
@@ -10,7 +13,7 @@
 ## 仕組み
 
 ```text
-[M5StickC + ドアセンサー]
+[M5StickC + 冷蔵庫の扉センサー]
         |  POST /insert  (本文: OPEN / CLOSE, Authorization: 共有シークレット)
         v
 [Inserter (Flask)] ---- INSERT ----> [MySQL: door_log]
@@ -20,13 +23,13 @@
                               [Notifier] -- 閾値超過で通知 --> [LINE / Discord]
 ```
 
-- ドアが開閉するたびに、センサー側デバイスが `OPEN` / `CLOSE` を送信します。
+- 冷蔵庫の扉が開閉するたびに、センサー側デバイスが `OPEN` / `CLOSE` を送信します。
 - Inserter は共有シークレットを照合し、UTC時刻と状態をMySQLへ追記します。
 - Notifier は1時間ごとに最新行を確認し、開けっ放し／閉めっぱなしが
   既定で12時間を超えたら通知します。閾値は環境変数で変更できます。
 
-「閉めっぱなしが長い＝生活の動きがないかもしれない」という検知が
-見守りの要点で、カメラのような映像を使わず、ドアの開閉という
+「閉めっぱなしが長い＝食事や生活の動きがないかもしれない」という検知が
+見守りの要点で、カメラのような映像を使わず、冷蔵庫の扉の開閉という
 最小限の情報だけで異常に気づけるようにしています。
 
 ## 技術スタック
@@ -35,7 +38,7 @@
 - MySQL 8（開閉ログの保存）
 - LINE Messaging API（通知。旧LINE Notify版とDiscord版も同梱）
 - Docker / Docker Compose（db・inserter・notifier の3コンテナ構成）
-- M5StickC（ドアセンサー側デバイス。スケッチは `M5StickC/DoorSensor/`）
+- M5StickC（冷蔵庫の扉センサー側デバイス。スケッチは `M5StickC/DoorSensor/`）
 
 ## 工夫点
 
@@ -71,13 +74,14 @@ SECRET_TOKEN=<.envに設定した値> ./Inserter/test.sh CLOSE
 通知の閾値を短くして試す場合は `.env` の `OPEN_ALERT_HOURS` /
 `CLOSE_ALERT_HOURS` / `CHECK_INTERVAL_SECONDS` を小さくしてください。
 
-## M5StickC側（ドアセンサー）
+## M5StickC側（冷蔵庫の扉センサー）
 
 `M5StickC/DoorSensor/DoorSensor.ino` がセンサー側のスケッチです。
 
-- 磁気式ドアセンサー（リードスイッチ）を M5StickC の GPIO26 と
-  GND の間に接続します。`INPUT_PULLUP` で読むため、ドアが閉じて
-  接点がつながると LOW（= CLOSE）、開くと HIGH（= OPEN）になります。
+- 磁気式ドアセンサー（リードスイッチ）を冷蔵庫の扉と本体に取り付け、
+  M5StickC の GPIO26 と GND の間に接続します。`INPUT_PULLUP` で読むため、
+  扉が閉じて接点がつながると LOW（= CLOSE）、開くと HIGH（= OPEN）に
+  なります。
 - 状態が変化したときだけ、Inserter の `POST /insert` へ
   `OPEN` / `CLOSE` を送信します。接点のチャタリング対策として
   2回読んで一致した場合のみ確定し、Wi-Fi が切れていたら
@@ -116,5 +120,5 @@ cp config.example.h config.h
 ├── MessagingAPINotifier/   # LINE Messaging API 通知（運用中）
 ├── Notifier/               # LINE Notify 通知（旧実装・参考）
 ├── DiscordNotifier/        # Discord 通知（任意）
-└── M5StickC/DoorSensor/    # ドアセンサー側スケッチ（config.h は要作成）
+└── M5StickC/DoorSensor/    # 冷蔵庫の扉センサー側スケッチ（config.h は要作成）
 ```

@@ -75,9 +75,9 @@ def main():
             dt_now = datetime.now(timezone.utc)
             print(last_time, dt_now, flush=True)
             if status == "OPEN" and (dt_now - last_time) > OPEN_DELTA:
-                send_line_notification("ドアが長時間開けっ放しになっています")
+                send_line_notification("冷蔵庫の扉が長時間開けっ放しになっています")
             elif status == "CLOSE" and (dt_now - last_time) > CLOSE_DELTA:
-                send_line_notification("ドアが長時間閉めっぱなしになっています")
+                send_line_notification("冷蔵庫の扉が長時間閉めっぱなしになっています")
         time.sleep(CHECK_INTERVAL_SECONDS)
 
 

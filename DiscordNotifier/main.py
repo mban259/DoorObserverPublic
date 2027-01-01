@@ -81,11 +81,11 @@ class MyClient(Client):
         mention = self.role.mention if self.role else ""
         if status == "OPEN" and (dt_now - last_time) > OPEN_DELTA:
             await self.channel.send(
-                f"{mention} ドアが長時間開けっ放しになっています"
+                f"{mention} 冷蔵庫の扉が長時間開けっ放しになっています"
             )
         elif status == "CLOSE" and (dt_now - last_time) > CLOSE_DELTA:
             await self.channel.send(
-                f"{mention} ドアが長時間閉めっぱなしになっています"
+                f"{mention} 冷蔵庫の扉が長時間閉めっぱなしになっています"
             )
 
 

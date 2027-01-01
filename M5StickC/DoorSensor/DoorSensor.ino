@@ -1,6 +1,6 @@
-// DoorObserver: M5StickC door sensor sketch.
+// DoorObserver: M5StickC refrigerator-door sensor sketch.
 //
-// Reads a magnetic door sensor on GPIO26 (INPUT_PULLUP; LOW = closed)
+// Reads a magnetic sensor on the refrigerator door via GPIO26 (INPUT_PULLUP; LOW = closed)
 // and POSTs "OPEN" / "CLOSE" to the Inserter service whenever the
 // state changes.
 //
